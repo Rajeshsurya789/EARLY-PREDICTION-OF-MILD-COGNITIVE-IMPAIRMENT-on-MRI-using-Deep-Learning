@@ -1,10 +1,5 @@
 import warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
-from huggingface_hub import hf_hub_download
-
-@st.cache_resource
-def get_weights():
-    return hf_hub_download(repo_id="rajesh-789/mci-resnet50", filename="best_v2_model.pth")
 import streamlit as st
 import torch
 import timm
@@ -12,6 +7,7 @@ import numpy as np
 from PIL import Image
 from torchvision import transforms
 from io import BytesIO
+from huggingface_hub import hf_hub_download
 
 st.set_page_config(
     page_title="MCI Detector",
@@ -102,21 +98,6 @@ DEVICE    = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 with st.sidebar:
     st.markdown("## ⚙️ Settings")
     st.markdown("---")
-@st.cache_resource
-def load_model():
-    path = hf_hub_download(repo_id="rajesh-789/mci-resnet50",
-                           filename="best_v2_model.pth")
-    model = timm.create_model("resnet50", pretrained=False, num_classes=2)
-    ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
-    model.load_state_dict(ckpt["state_dict"])
-    return model.to(DEVICE).eval()
-
-try:
-    model = load_model()
-    st.success(f"✅ Model loaded | Device: {DEVICE} | BalAcc: 83.35% | AUC: 91.30%")
-except Exception as e:
-    st.error(f"❌ Could not load model: {e}")
-    st.stop()
 
     st.markdown("---")
     st.markdown("## 📊 Model Performance")
