@@ -36,14 +36,13 @@ An explainable deep learning system that classifies brain MRI slices as **Cognit
 | MobileNetV3 | 83.26% | 91.12% |
 | EfficientNet-B0 | 75.55% | - |
 
-![Grad-CAM](assets/gradcam.png)
+![Grad-CAM](assets/gradcam.jpg)
 ![Results](assets/results.png)
 
 ## Pipeline
 
 ```
-ADNI 3D NIfTI -> HD-BET skull stripping -> 2D slice extraction (3 planes)
-   -> ResNet50 (transfer learning) -> TTA x5 + threshold 0.38 -> Prediction + Grad-CAM -> Streamlit app
+ADNI 3D NIfTI -> HD-BET skull stripping -> 2D slice extraction (3 planes) -> ResNet50 (transfer learning) -> TTA x5 + threshold 0.38 -> Prediction + Grad-CAM -> Streamlit app
 ```
 
 ## Repository structure
@@ -57,23 +56,10 @@ ADNI 3D NIfTI -> HD-BET skull stripping -> 2D slice extraction (3 planes)
 │   ├── extract_slices.py     # Step 2: 2D slice extraction
 │   ├── train.py              # Step 3: model training
 │   └── evaluate_gradcam.py   # Step 4: evaluation + Grad-CAM
-├── notebooks/                # Colab notebook with outputs
 ├── sample_images/            # A few slices to try in the demo
 └── assets/                   # Figures used in this README
 ```
 
-## Run locally
-
-```bash
-git clone https://github.com/YOUR-USERNAME/mci-detection-resnet50.git
-cd mci-detection-resnet50
-python -m venv .venv
-.venv\Scripts\activate            # Windows  (Linux/Mac: source .venv/bin/activate)
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-Open http://localhost:8501. The trained weights (`best_v2_model.pth`) are downloaded automatically from Hugging Face on first run, or place the file next to `app.py`.
 
 ## Reproduce the pipeline
 
@@ -84,7 +70,7 @@ pip install hd-bet nibabel tqdm
 python src/skull_strip_hdbet.py --src data/ADNI_3D_Nifti --dst data/ADNI_Clean_Selected_HDBET
 python src/extract_slices.py    --hdbet data/ADNI_Clean_Selected_HDBET --out data/ADNI_2D_SLICES
 python src/train.py             --slices data/ADNI_2D_SLICES --out models
-python src/evaluate_gradcam.py  --slices data/ADNI_2D_SLICES --ckpt models/best_v2_model.pth --out results
+python src/evaluate_gradcam.py  
 ```
 
 ## Training configuration
@@ -109,7 +95,3 @@ python src/evaluate_gradcam.py  --slices data/ADNI_2D_SLICES --ckpt models/best_
 
 Data used in preparation of this work were obtained from the Alzheimer's Disease Neuroimaging Initiative (ADNI) database (adni.loni.usc.edu). ADNI data are not redistributed here.
 
-## Author
-
-**YOUR NAME** - MTech, YOUR COLLEGE  
-[LinkedIn](https://linkedin.com/in/YOUR-ID) | your.email@example.com
