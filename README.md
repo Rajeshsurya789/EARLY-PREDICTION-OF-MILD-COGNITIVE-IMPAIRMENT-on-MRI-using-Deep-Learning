@@ -2,9 +2,9 @@
 
 An explainable deep learning system that classifies brain MRI slices as **Cognitively Normal (CN)** or **Mild Cognitive Impairment (MCI)** and highlights the regions that influenced the decision.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://YOUR-APP-NAME.streamlit.app)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://mcionmri.streamlit.app/)
 
-> **Live demo:** https://YOUR-APP-NAME.streamlit.app  
+> **Live demo:** https://mcionmri.streamlit.app/ 
 > Upload a skull-stripped brain MRI slice (try the images in `sample_images/`) and get the prediction with a Grad-CAM heat map.
 
 > **Disclaimer:** Research prototype for education only. It is not a medical device and must not be used for clinical diagnosis.
