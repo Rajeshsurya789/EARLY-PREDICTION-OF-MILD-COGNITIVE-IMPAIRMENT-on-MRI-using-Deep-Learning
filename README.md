@@ -36,7 +36,7 @@ An explainable deep learning system that classifies brain MRI slices as **Cognit
 | MobileNetV3 | 83.26% | 91.12% |
 | EfficientNet-B0 | 75.55% | - |
 
-![Grad-CAM](assets/gradcam.jpg)
+![Grad-CAM](assets/gradcam.png)
 ![Results](assets/results.png)
 
 ## Pipeline
