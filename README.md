@@ -10,8 +10,8 @@ An explainable deep learning system that classifies brain MRI slices as **Cognit
 > **Disclaimer:** Research prototype for education only. It is not a medical device and must not be used for clinical diagnosis.
 
 ---
-Publication
-
+## Publication
+```
 Early Detection of Mild Cognitive Impairment from Structural MRI Using Deep Learning and Explainable AI
 J. Rajesh Surya, C. Kiran Mai, Madhu Bala Myneni
 Published in Proceedings of ICCVBIC 2026, IEEE.
