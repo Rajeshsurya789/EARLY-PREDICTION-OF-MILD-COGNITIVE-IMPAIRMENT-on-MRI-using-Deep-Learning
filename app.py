@@ -102,10 +102,21 @@ DEVICE    = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 with st.sidebar:
     st.markdown("## ⚙️ Settings")
     st.markdown("---")
-    model_path = st.text_input(
-        "Model Path (.pth)",
-        value="best_v2_model.pth",
-        help="Path to your trained model file")
+@st.cache_resource
+def load_model():
+    path = hf_hub_download(repo_id="YOUR-HF-USERNAME/mci-resnet50",
+                           filename="best_v2_model.pth")
+    model = timm.create_model("resnet50", pretrained=False, num_classes=2)
+    ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
+    model.load_state_dict(ckpt["state_dict"])
+    return model.to(DEVICE).eval()
+
+try:
+    model = load_model()
+    st.success(f"✅ Model loaded | Device: {DEVICE} | BalAcc: 83.35% | AUC: 91.30%")
+except Exception as e:
+    st.error(f"❌ Could not load model: {e}")
+    st.stop()
 
     st.markdown("---")
     st.markdown("## 📊 Model Performance")
@@ -138,20 +149,19 @@ with st.sidebar:
 
 # ── Load model ────────────────────────────────────────────────
 @st.cache_resource
-def load_model(path):
+def load_model():
+    path = hf_hub_download(repo_id="YOUR-HF-USERNAME/mci-resnet50",
+                           filename="best_v2_model.pth")
     model = timm.create_model("resnet50", pretrained=False, num_classes=2)
-    ckpt  = torch.load(path, map_location=DEVICE, weights_only=False)
+    ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
     model.load_state_dict(ckpt["state_dict"])
     return model.to(DEVICE).eval()
 
 try:
-    model = load_model(model_path)
-    st.success(
-        f"✅ Model loaded: {model_path}  |  Device: {DEVICE}  "
-        f"|  BalAcc: 83.35%  |  AUC: 91.30%")
+    model = load_model()
+    st.success(f"✅ Model loaded | Device: {DEVICE} | BalAcc: 83.35% | AUC: 91.30%")
 except Exception as e:
     st.error(f"❌ Could not load model: {e}")
-    st.info("Place best_v2_model.pth in the same folder as app.py")
     st.stop()
 
 # ── Title ─────────────────────────────────────────────────────
