@@ -4,7 +4,7 @@ from huggingface_hub import hf_hub_download
 
 @st.cache_resource
 def get_weights():
-    return hf_hub_download(repo_id="YOUR_USERNAME/mci-resnet50", filename="best_v2_model.pth")
+    return hf_hub_download(repo_id="rajesh-789/mci-resnet50", filename="best_v2_model.pth")
 import streamlit as st
 import torch
 import timm
@@ -104,7 +104,7 @@ with st.sidebar:
     st.markdown("---")
 @st.cache_resource
 def load_model():
-    path = hf_hub_download(repo_id="YOUR-HF-USERNAME/mci-resnet50",
+    path = hf_hub_download(repo_id="rajesh-789/mci-resnet50",
                            filename="best_v2_model.pth")
     model = timm.create_model("resnet50", pretrained=False, num_classes=2)
     ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
@@ -150,7 +150,7 @@ except Exception as e:
 # ── Load model ────────────────────────────────────────────────
 @st.cache_resource
 def load_model():
-    path = hf_hub_download(repo_id="YOUR-HF-USERNAME/mci-resnet50",
+    path = hf_hub_download(repo_id="rajesh-789/mci-resnet50",
                            filename="best_v2_model.pth")
     model = timm.create_model("resnet50", pretrained=False, num_classes=2)
     ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
