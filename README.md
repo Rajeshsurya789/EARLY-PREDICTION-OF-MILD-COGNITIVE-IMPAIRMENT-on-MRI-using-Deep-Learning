@@ -18,7 +18,7 @@ Published in Proceedings of ICCVBIC 2026, IEEE.
 IEEE Xplore: (https://ieeexplore.ieee.org/abstract/document/11688487)
 DOI: 10.1109/ICCVBIC71195.2026.11688487
 
-
+```
 @inproceedings{surya2026mci,
   title     = {Early Detection of Mild Cognitive Impairment from Structural MRI Using Deep Learning and Explainable AI},
   author    = {Surya, J. Rajesh surya, C. Kiran Mai and Madhu Bala Myneni},
@@ -27,7 +27,7 @@ DOI: 10.1109/ICCVBIC71195.2026.11688487
   publisher = {IEEE},
   doi       = {10.1109/ICCVBIC71195.2026.11688487}
 }
-
+```
 ## Highlights
 
 - Transfer learning with **ResNet50** (ImageNet pretrained) for binary CN vs MCI classification
