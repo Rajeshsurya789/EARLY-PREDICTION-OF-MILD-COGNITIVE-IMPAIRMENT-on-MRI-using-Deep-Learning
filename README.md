@@ -120,3 +120,33 @@ Data used in preparation of this work were obtained from the Alzheimer's Disease
 
 
 
+
+
+
+
+
+
+
+
+-----------------------------------------------------
+You don't need to go to any site or log in to anything. You only need to open your own app link in a browser, the same link you use now.
+
+What to do
+The day before an interview, or a few hours before you send the link to a recruiter, open your app link in Edge. It looks like https://your-app-name.streamlit.app.
+If the app has gone to sleep, you'll see a page saying "This app has gone to sleep due to inactivity" with a Yes, get this app back up! button. Click it.
+Wait about 30 seconds to 1 minute. The page loads and the app starts again.
+Upload one image from sample_images/ and check that you get the prediction and the Grad-CAM. If that works, the app is ready.
+
+That one visit is all it takes. Each visit also resets the inactivity timer, so the app stays awake for the next day or so.
+
+Why do this
+
+A recruiter who clicks the link on a sleeping app sees the wake-up button and waits. It still works, but it looks slower and some people close the tab. If you wake it up first, the recruiter sees the app straight away.
+
+Other options
+Check it regularly: open the link once every 2 or 3 days while you're applying for jobs.
+Tell the recruiter: you can add a line in the README: "If the app shows a sleep screen, click the button and wait 30 seconds."
+Keep it always awake: an uptime monitor can ping the link every few hours. Many free services do this, such as UptimeRobot. You create a free account and add your app URL as a monitor. It's optional, so skip it if you'd rather not.
+Watch for build errors: after any push to GitHub the app restarts. Open the link once to confirm it still works.
+
+
