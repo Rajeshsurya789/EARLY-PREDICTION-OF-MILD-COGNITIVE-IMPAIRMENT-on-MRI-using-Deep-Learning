@@ -15,7 +15,7 @@ An explainable deep learning system that classifies brain MRI slices as **Cognit
 - Early Detection of Mild Cognitive Impairment from Structural MRI Using Deep Learning and Explainable AI
 - J. Rajesh Surya, C. Kiran Mai, Madhu Bala Myneni
 - Published in Proceedings of ICCVBIC 2026, IEEE.
-IEEE Xplore: (https://ieeexplore.ieee.org/abstract/document/11688487)
+- IEEE Xplore: (https://ieeexplore.ieee.org/abstract/document/11688487)
 - DOI: 10.1109/ICCVBIC71195.2026.11688487
 
 ```
