@@ -5,6 +5,8 @@ import numpy as np
 import streamlit as st
 import timm
 import torch
+import torch.nn.functional as F
+from matplotlib import cm
 from huggingface_hub import hf_hub_download
 from PIL import Image
 from torchvision import transforms
@@ -60,6 +62,12 @@ st.markdown(
     .card-title {
         font-size: 13px; font-weight: 700; color: #6366f1; text-transform: uppercase;
         letter-spacing: .08em; margin: 0 0 12px 0; text-align: center;
+    }
+
+    /* Bordered containers act as cards */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: #ffffff; border-radius: 20px !important; border: 1px solid #e5e7f6 !important;
+        box-shadow: 0 8px 24px rgba(30, 41, 59, 0.06); padding: 8px 6px;
     }
 
     /* Steps */
@@ -141,6 +149,40 @@ except Exception as e:
     st.error(f"Could not load the model: {e}")
     st.stop()
 
+
+def compute_gradcam(model, x, class_idx):
+    """Grad-CAM on the last ResNet50 block (layer4[-1]); no extra library needed."""
+    layer = model.layer4[-1]
+    store = {}
+
+    def fwd(module, inputs, output):
+        store["a"] = output
+        output.register_hook(lambda g: store.__setitem__("g", g))
+
+    handle = layer.register_forward_hook(fwd)
+    try:
+        with torch.enable_grad():
+            model.zero_grad()
+            out = model(x)
+            out[0, class_idx].backward()
+    finally:
+        handle.remove()
+
+    a, g = store["a"].detach(), store["g"].detach()
+    w = g.mean(dim=(2, 3), keepdim=True)
+    cam = torch.relu((w * a).sum(dim=1, keepdim=True))
+    cam = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
+    cam = cam - cam.min()
+    cam = cam / (cam.max() + 1e-8)
+    return cam.cpu().numpy()
+
+
+def overlay_heatmap(img_np, cam, alpha=0.45):
+    heat = cm.jet(cam)[..., :3].astype(np.float32)
+    mask = (cam > 0.05).astype(np.float32)[..., None]          # skip near-zero activation
+    blended = (1 - alpha * mask) * img_np + (alpha * mask) * heat
+    return np.clip(blended, 0, 1)
+
 preprocess = transforms.Compose(
     [transforms.Resize((224, 224)), transforms.ToTensor(), transforms.Normalize(MEAN, STD)]
 )
@@ -199,35 +241,34 @@ if uploaded is not None:
         prediction = "MCI" if mci_prob >= THRESHOLD else "CN"
         confidence = (mci_prob if prediction == "MCI" else cn_prob) * 100
 
-        has_cam = False
+        has_cam, cam_error = False, ""
         try:
-            from pytorch_grad_cam import GradCAM
-            from pytorch_grad_cam.utils.image import show_cam_on_image
-
-            cam = GradCAM(model=model, target_layers=[model.layer4[-1]])
-            gc_map = cam(input_tensor=img_tensor)[0]
-            brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)  # keep heat inside the brain
-            overlay = show_cam_on_image(img_np.astype(np.float32), gc_map * brain_mask, use_rgb=True)
+            gc_map = compute_gradcam(model, img_tensor, 1 if prediction == "MCI" else 0)
+            brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)   # keep heat inside the brain
+            overlay = overlay_heatmap(img_np.astype(np.float32), gc_map * brain_mask)
             has_cam = True
-        except Exception:
-            pass
+        except Exception as e:  # noqa: BLE001
+            cam_error = str(e)
 
     st.markdown("<br>", unsafe_allow_html=True)
     col1, col2 = st.columns(2, gap="medium")
 
     with col1:
-        st.markdown('<div class="card"><p class="card-title">Input slice</p>', unsafe_allow_html=True)
-        st.image(img_pil, use_container_width=True)
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<p class="card-title">Input slice</p>', unsafe_allow_html=True)
+            st.image(img_pil, use_container_width=True)
 
     with col2:
-        st.markdown('<div class="card"><p class="card-title">Grad-CAM attention</p>', unsafe_allow_html=True)
-        if has_cam:
-            st.image(overlay, use_container_width=True, caption="Red and yellow: regions that influenced the prediction")
-        else:
-            st.image(img_pil, use_container_width=True)
-            st.caption("Heat map unavailable for this image.")
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<p class="card-title">Grad-CAM attention</p>', unsafe_allow_html=True)
+            if has_cam:
+                st.image(overlay, use_container_width=True,
+                         caption="Red and yellow: regions that influenced the prediction")
+            else:
+                st.image(img_pil, use_container_width=True)
+                st.caption("Heat map unavailable for this image.")
+                if cam_error:
+                    st.caption(f"Reason: {cam_error}")
 
     st.markdown("<br>", unsafe_allow_html=True)
 
