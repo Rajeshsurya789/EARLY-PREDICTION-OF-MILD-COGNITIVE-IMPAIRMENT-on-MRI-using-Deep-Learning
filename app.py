@@ -5,6 +5,8 @@ import numpy as np
 import streamlit as st
 import timm
 import torch
+import torch.nn.functional as F
+from matplotlib import cm
 from huggingface_hub import hf_hub_download
 from PIL import Image
 from torchvision import transforms
@@ -148,6 +150,32 @@ except Exception as e:
     st.stop()
 
 
+
+# Backup Grad-CAM (same method, no extra library). Used ONLY if pytorch_grad_cam fails to load.
+def backup_gradcam(model, x, class_idx, img_np, brain_mask):
+    layer = model.layer4[-1]
+    store = {}
+
+    def fwd(module, inputs, output):
+        store["a"] = output
+        output.register_hook(lambda g: store.__setitem__("g", g))
+
+    handle = layer.register_forward_hook(fwd)
+    try:
+        with torch.enable_grad():
+            model.zero_grad()
+            model(x)[0, class_idx].backward()
+    finally:
+        handle.remove()
+    a, g = store["a"].detach(), store["g"].detach()
+    w = g.mean(dim=(2, 3), keepdim=True)
+    cam = torch.relu((w * a).sum(dim=1, keepdim=True))
+    cam = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
+    cam = (cam - cam.min()) / (cam.max() - cam.min() + 1e-8)
+    cam = cam.cpu().numpy() * brain_mask
+    heat = cm.jet(cam)[..., :3].astype(np.float32)
+    return np.clip(0.5 * img_np.astype(np.float32) + 0.5 * heat, 0, 1)
+
 preprocess = transforms.Compose(
     [transforms.Resize((224, 224)), transforms.ToTensor(), transforms.Normalize(MEAN, STD)]
 )
@@ -212,19 +240,28 @@ if uploaded is not None:
             from pytorch_grad_cam.utils.image import show_cam_on_image
             cam    = GradCAM(model=model, target_layers=[model.layer4[-1]])
             gc_map = cam(input_tensor=img_tensor)[0]
-
+            
             # Create brain mask — pixels brighter than threshold are brain
             # img_np is already 0-1 range, mean across RGB channels
             brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)
-
+            
             # Apply mask — zero out heat map outside brain boundary
             gc_map_masked = gc_map * brain_mask
-
+            
             overlay = show_cam_on_image(img_np.astype(np.float32),
                                         gc_map_masked, use_rgb=True)
             has_cam = True
         except Exception as e:
             cam_error = str(e)
+            # Library failed on this server: use the backup so a heat map is still shown
+            try:
+                brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)
+                overlay = backup_gradcam(model, img_tensor,
+                                         1 if prediction == "MCI" else 0,
+                                         img_np, brain_mask)
+                has_cam = True
+            except Exception as e2:
+                cam_error = f"{cam_error} | backup: {e2}"
 
     st.markdown("<br>", unsafe_allow_html=True)
     col1, col2 = st.columns(2, gap="medium")
