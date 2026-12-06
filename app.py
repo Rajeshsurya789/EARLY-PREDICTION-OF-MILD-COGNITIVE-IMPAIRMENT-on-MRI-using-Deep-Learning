@@ -5,8 +5,6 @@ import numpy as np
 import streamlit as st
 import timm
 import torch
-import torch.nn.functional as F
-from matplotlib import cm
 from huggingface_hub import hf_hub_download
 from PIL import Image
 from torchvision import transforms
@@ -150,39 +148,6 @@ except Exception as e:
     st.stop()
 
 
-def compute_gradcam(model, x, class_idx):
-    """Grad-CAM on the last ResNet50 block (layer4[-1]); no extra library needed."""
-    layer = model.layer4[-1]
-    store = {}
-
-    def fwd(module, inputs, output):
-        store["a"] = output
-        output.register_hook(lambda g: store.__setitem__("g", g))
-
-    handle = layer.register_forward_hook(fwd)
-    try:
-        with torch.enable_grad():
-            model.zero_grad()
-            out = model(x)
-            out[0, class_idx].backward()
-    finally:
-        handle.remove()
-
-    a, g = store["a"].detach(), store["g"].detach()
-    w = g.mean(dim=(2, 3), keepdim=True)
-    cam = torch.relu((w * a).sum(dim=1, keepdim=True))
-    cam = F.interpolate(cam, size=(224, 224), mode="bilinear", align_corners=False)[0, 0]
-    cam = cam - cam.min()
-    cam = cam / (cam.max() + 1e-8)
-    return cam.cpu().numpy()
-
-
-def overlay_heatmap(img_np, cam, alpha=0.45):
-    heat = cm.jet(cam)[..., :3].astype(np.float32)
-    mask = (cam > 0.05).astype(np.float32)[..., None]          # skip near-zero activation
-    blended = (1 - alpha * mask) * img_np + (alpha * mask) * heat
-    return np.clip(blended, 0, 1)
-
 preprocess = transforms.Compose(
     [transforms.Resize((224, 224)), transforms.ToTensor(), transforms.Normalize(MEAN, STD)]
 )
@@ -243,11 +208,22 @@ if uploaded is not None:
 
         has_cam, cam_error = False, ""
         try:
-            gc_map = compute_gradcam(model, img_tensor, 1 if prediction == "MCI" else 0)
-            brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)   # keep heat inside the brain
-            overlay = overlay_heatmap(img_np.astype(np.float32), gc_map * brain_mask)
+            from pytorch_grad_cam import GradCAM
+            from pytorch_grad_cam.utils.image import show_cam_on_image
+            cam    = GradCAM(model=model, target_layers=[model.layer4[-1]])
+            gc_map = cam(input_tensor=img_tensor)[0]
+
+            # Create brain mask — pixels brighter than threshold are brain
+            # img_np is already 0-1 range, mean across RGB channels
+            brain_mask = (img_np.mean(axis=2) > 0.05).astype(np.float32)
+
+            # Apply mask — zero out heat map outside brain boundary
+            gc_map_masked = gc_map * brain_mask
+
+            overlay = show_cam_on_image(img_np.astype(np.float32),
+                                        gc_map_masked, use_rgb=True)
             has_cam = True
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             cam_error = str(e)
 
     st.markdown("<br>", unsafe_allow_html=True)
